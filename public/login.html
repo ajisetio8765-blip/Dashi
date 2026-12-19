@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — Home Server Dalang Store</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --text: #f3f4f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 15% 15%, rgba(255,255,255,0.06), transparent 40%),
+                  radial-gradient(circle at 85% 80%, rgba(148,163,184,0.06), transparent 45%),
+                  var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    .liquid-glass {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow:
+        0 12px 32px rgba(0, 0, 0, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.45),
+        inset 0 -1px 2px rgba(255, 255, 255, 0.08);
+    }
+    @supports (backdrop-filter: blur(18px)) or (-webkit-backdrop-filter: blur(18px)) {
+      .liquid-glass {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
+        backdrop-filter: blur(18px) saturate(160%);
+        -webkit-backdrop-filter: blur(18px) saturate(160%);
+      }
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center p-4 min-h-screen">
+  <div class="liquid-glass w-full max-w-sm p-6 space-y-5">
+    <div class="text-center space-y-2">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-white/10 border border-white/25 flex items-center justify-center">
+        <i class="fa-solid fa-shield-halved text-xl text-white"></i>
+      </div>
+      <h1 class="text-lg font-semibold">Home Server — Dalang Store</h1>
+      <p class="text-xs text-gray-400">Masuk untuk mengelola STB Armbian</p>
+    </div>
+
+    <form onsubmit="handleLogin(event)" class="space-y-3">
+      <div>
+        <label class="text-xs text-gray-400">Username</label>
+        <input id="login-user" type="text" required autocomplete="username" placeholder="admin" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-black/45 border border-white/15 text-sm outline-none focus:border-white/40" />
+      </div>
+      <div>
+        <label class="text-xs text-gray-400">Password</label>
+        <input id="login-pass" type="password" required autocomplete="current-password" placeholder="•••••" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-black/45 border border-white/15 text-sm outline-none focus:border-white/40" />
+      </div>
+      <div id="login-error" class="hidden text-xs text-rose-300 bg-rose-500/15 border border-rose-500/30 rounded-xl px-3 py-2"></div>
+      <button id="login-btn" type="submit" class="w-full py-2.5 rounded-xl bg-white text-black font-semibold text-sm hover:opacity-90 transition">
+        <i class="fa-solid fa-right-to-bracket mr-1.5"></i> Masuk
+      </button>
+    </form>
+  </div>
+
+  <script>
+    async function handleLogin(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('login-error');
+      const btn = document.getElementById('login-btn');
+      errBox.classList.add('hidden');
+      btn.disabled = true;
+
+      const username = document.getElementById('login-user').value.trim();
+      const password = document.getElementById('login-pass').value;
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          window.location.href = '/';
+        } else {
+          errBox.textContent = data.error || 'Login gagal';
+          errBox.classList.remove('hidden');
+          btn.disabled = false;
+        }
+      } catch {
+        errBox.textContent = 'Gagal terhubung ke server';
+        errBox.classList.remove('hidden');
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>

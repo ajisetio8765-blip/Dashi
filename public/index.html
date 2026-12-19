@@ -1,1 +1,860 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home Server — Dalang Store</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 15% 15%, rgba(255,255,255,0.06), transparent 40%),
+                  radial-gradient(circle at 85% 80%, rgba(148,163,184,0.06), transparent 45%),
+                  var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    .liquid-glass {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow:
+        0 12px 32px rgba(0, 0, 0, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.45),
+        inset 0 -1px 2px rgba(255, 255, 255, 0.08);
+    }
+    @supports (backdrop-filter: blur(18px)) or (-webkit-backdrop-filter: blur(18px)) {
+      .liquid-glass {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
+        backdrop-filter: blur(18px) saturate(160%);
+        -webkit-backdrop-filter: blur(18px) saturate(160%);
+      }
+    }
+    .lang-node { color: #339933; }
+    .lang-python { color: #3776AB; }
+    .lang-php { color: #777BB4; }
+    .lang-html { color: #E34F26; }
+    .lang-custom { color: #94a3b8; }
+    .console-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .nav-btn.active {
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.35);
+      box-shadow: inset 0 1px 1px rgba(255,255,255,0.5);
+    }
+  </style>
+</head>
+<body class="p-3 md:p-5 pb-24 md:pb-5">
 
+  <!-- Main App -->
+  <div id="app-shell" class="max-w-7xl mx-auto">
+    <!-- Header -->
+    <header class="liquid-glass px-5 py-3.5 mb-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-white/10 border border-white/25 flex items-center justify-center">
+          <i class="fa-solid fa-server text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-sm md:text-base font-semibold leading-tight">Home Server — Dalang Store</h1>
+          <p class="text-xs text-gray-400" id="header-sub">STB Armbian • Memuat...</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="clearCache()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs transition">
+          <i class="fa-solid fa-broom mr-1"></i> Clear RAM
+        </button>
+        <button onclick="handleLogout()" title="Logout" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/40 border border-rose-500/30 text-rose-200 text-xs transition">
+          <i class="fa-solid fa-right-from-bracket"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Nav Desktop -->
+    <nav class="hidden md:flex gap-2 mb-4">
+      <button onclick="showTab('dashboard')" data-tab="dashboard" class="nav-btn active px-4 py-2 rounded-2xl text-sm border border-transparent hover:bg-white/10 transition"><i class="fa-solid fa-chart-line mr-2"></i>Dashboard</button>
+      <button onclick="showTab('projects')" data-tab="projects" class="nav-btn px-4 py-2 rounded-2xl text-sm border border-transparent hover:bg-white/10 transition"><i class="fa-solid fa-cubes mr-2"></i>Projects</button>
+      <button onclick="showTab('console')" data-tab="console" class="nav-btn px-4 py-2 rounded-2xl text-sm border border-transparent hover:bg-white/10 transition"><i class="fa-solid fa-terminal mr-2"></i>Console</button>
+      <button onclick="showTab('files')" data-tab="files" class="nav-btn px-4 py-2 rounded-2xl text-sm border border-transparent hover:bg-white/10 transition"><i class="fa-solid fa-folder-open mr-2"></i>File Manager</button>
+      <button onclick="showTab('settings')" data-tab="settings" class="nav-btn px-4 py-2 rounded-2xl text-sm border border-transparent hover:bg-white/10 transition"><i class="fa-solid fa-gear mr-2"></i>Settings</button>
+    </nav>
+
+    <!-- Tab: Dashboard -->
+    <section id="tab-dashboard" class="space-y-4">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="liquid-glass p-4">
+          <div class="text-xs text-gray-400 flex justify-between"><span>RAM Usage</span><i class="fa-solid fa-memory"></i></div>
+          <div class="text-xl font-bold mt-1" id="stat-ram">-</div>
+          <div class="text-xs text-gray-400 mt-1" id="stat-ram-sub">-</div>
+        </div>
+        <div class="liquid-glass p-4">
+          <div class="text-xs text-gray-400 flex justify-between"><span>Suhu STB</span><i class="fa-solid fa-temperature-half"></i></div>
+          <div class="text-xl font-bold mt-1" id="stat-temp">-</div>
+          <div class="text-xs text-gray-400 mt-1" id="stat-gpio">LED GPIO: -</div>
+        </div>
+        <div class="liquid-glass p-4">
+          <div class="text-xs text-gray-400 flex justify-between"><span>Storage</span><i class="fa-solid fa-hard-drive"></i></div>
+          <div class="text-xl font-bold mt-1" id="stat-disk">-</div>
+          <div class="text-xs text-gray-400 mt-1" id="stat-disk-sub">-</div>
+        </div>
+        <div class="liquid-glass p-4">
+          <div class="text-xs text-gray-400 flex justify-between"><span>IP Lokal & Uptime</span><i class="fa-solid fa-network-wired"></i></div>
+          <div class="text-lg font-bold mt-1" id="stat-ip">-</div>
+          <div class="text-xs text-gray-400 mt-1" id="stat-uptime">-</div>
+        </div>
+      </div>
+
+      <div class="liquid-glass p-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div class="flex items-center gap-2"><i class="fa-brands fa-node-js text-lg lang-node"></i><span>Node.js: <strong id="rt-node">-</strong></span></div>
+        <div class="flex items-center gap-2"><i class="fa-brands fa-python text-lg lang-python"></i><span>Python: <strong id="rt-python">-</strong></span></div>
+        <div class="flex items-center gap-2"><i class="fa-brands fa-php text-lg lang-php"></i><span>PHP: <strong id="rt-php">-</strong></span></div>
+      </div>
+    </section>
+
+    <!-- Tab: Projects -->
+    <section id="tab-projects" class="hidden space-y-4">
+      <div class="liquid-glass p-4 flex flex-wrap gap-2 items-end">
+        <div class="flex-1 min-w-[140px]">
+          <label class="text-xs text-gray-400">Nama Project</label>
+          <input id="new-proj-name" type="text" placeholder="Bot WhatsApp" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-sm outline-none" />
+        </div>
+        <div class="flex-1 min-w-[140px]">
+          <label class="text-xs text-gray-400">Folder (/home/server/...)</label>
+          <input id="new-proj-folder" type="text" placeholder="botwa" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-sm outline-none" />
+        </div>
+        <div class="w-36">
+          <label class="text-xs text-gray-400">Runtime</label>
+          <select id="new-proj-runtime" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/60 border border-white/15 text-sm outline-none">
+            <option value="nodejs">Node.js</option>
+            <option value="python">Python</option>
+            <option value="php">PHP</option>
+            <option value="html">Static HTML</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+        <div class="flex-1 min-w-[160px]">
+          <label class="text-xs text-gray-400">Startup Command</label>
+          <input id="new-proj-cmd" type="text" placeholder="node index.js" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-sm outline-none" />
+        </div>
+        <button onclick="createProject()" class="px-4 py-2 rounded-xl bg-white text-black font-semibold text-sm hover:opacity-90 transition">
+          <i class="fa-solid fa-plus mr-1"></i> Tambah
+        </button>
+      </div>
+
+      <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </section>
+
+    <!-- Tab: Live Console -->
+    <section id="tab-console" class="hidden space-y-3">
+      <div class="liquid-glass p-3 flex flex-wrap gap-2 items-center justify-between">
+        <select id="console-proj-select" onchange="connectConsoleStream(this.value)" class="px-3 py-1.5 rounded-xl bg-black/60 border border-white/20 text-sm outline-none"></select>
+        <div class="flex gap-1.5">
+          <button onclick="projAction('start')" class="px-3 py-1.5 rounded-xl bg-emerald-600/80 hover:bg-emerald-600 text-xs font-medium"><i class="fa-solid fa-play mr-1"></i>Start</button>
+          <button onclick="projAction('restart')" class="px-3 py-1.5 rounded-xl bg-amber-600/80 hover:bg-amber-600 text-xs font-medium"><i class="fa-solid fa-rotate mr-1"></i>Restart</button>
+          <button onclick="projAction('stop')" class="px-3 py-1.5 rounded-xl bg-rose-600/80 hover:bg-rose-600 text-xs font-medium"><i class="fa-solid fa-stop mr-1"></i>Stop</button>
+          <button onclick="projAction('install')" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-medium"><i class="fa-solid fa-box-open mr-1"></i>Install</button>
+        </div>
+      </div>
+
+      <div id="console-output" class="liquid-glass p-4 h-[420px] overflow-y-auto console-box text-gray-200 bg-black/50">Pilih project untuk melihat log real-time...</div>
+
+      <form onsubmit="sendConsoleInput(event)" class="flex gap-2">
+        <input id="console-input" type="text" placeholder="Ketik perintah atau input pairing code..." class="flex-1 px-4 py-2.5 rounded-2xl bg-black/50 border border-white/20 text-sm outline-none" />
+        <button type="submit" class="px-5 py-2.5 rounded-2xl bg-white text-black font-semibold text-sm"><i class="fa-solid fa-paper-plane"></i></button>
+      </form>
+    </section>
+
+    <!-- Tab: File Manager -->
+    <section id="tab-files" class="hidden space-y-3">
+      <div class="liquid-glass p-3 flex flex-wrap gap-2 items-center justify-between">
+        <div class="flex items-center gap-2 text-xs">
+          <button onclick="goParentDir()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20"><i class="fa-solid fa-arrow-up"></i></button>
+          <span class="font-mono text-gray-300" id="fm-path">/</span>
+        </div>
+        <div class="flex gap-1.5">
+          <button onclick="createNewFile()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs"><i class="fa-solid fa-file-circle-plus mr-1"></i>File</button>
+          <button onclick="createNewFolder()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs"><i class="fa-solid fa-folder-plus mr-1"></i>Folder</button>
+          <button onclick="loadFiles(currentPath)" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs"><i class="fa-solid fa-rotate"></i></button>
+        </div>
+      </div>
+
+      <div class="liquid-glass overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="text-xs text-gray-400 border-b border-white/10">
+            <tr>
+              <th class="text-left p-3">Nama</th>
+              <th class="text-right p-3">Ukuran</th>
+              <th class="text-right p-3">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="fm-tbody" class="divide-y divide-white/5"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab: Settings -->
+    <section id="tab-settings" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Card: Indikator LED / Fan Suhu GPIO -->
+        <div class="liquid-glass p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
+                <i class="fa-solid fa-lightbulb text-amber-300"></i>
+              </div>
+              <div>
+                <h2 class="text-sm font-semibold">Indikator LED / Suhu (GPIO)</h2>
+                <p class="text-xs text-gray-400 font-mono" id="th-cmd-preview">gpioset 0 6=0</p>
+              </div>
+            </div>
+            <span id="th-badge" class="px-2.5 py-1 rounded-full text-xs bg-white/10 text-gray-300">MATI (0)</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-black/35 border border-white/10">
+              <div class="text-gray-400">Suhu CPU Saat Ini</div>
+              <div class="text-lg font-bold mt-0.5" id="th-current-temp">- °C</div>
+            </div>
+            <div class="p-3 rounded-xl bg-black/35 border border-white/10 flex items-center justify-between">
+              <div>
+                <div class="text-gray-400">Mode Otomatis</div>
+                <div class="font-semibold mt-0.5" id="th-mode-label">Aktif</div>
+              </div>
+              <button id="th-auto-btn" onclick="toggleThermalAuto()" class="px-3 py-1.5 rounded-xl bg-white text-black font-semibold text-xs">ON</button>
+            </div>
+          </div>
+
+          <div class="space-y-3 text-xs">
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-gray-300">Hidup (Panas) ≥</span>
+                <strong id="th-on-val">55 °C</strong>
+              </div>
+              <input id="th-on-slider" type="range" min="35" max="85" value="55" oninput="document.getElementById('th-on-val').textContent=this.value+' °C'" class="w-full accent-white" />
+            </div>
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-gray-300">Mati (Dingin) ≤</span>
+                <strong id="th-off-val">45 °C</strong>
+              </div>
+              <input id="th-off-slider" type="range" min="30" max="80" value="45" oninput="document.getElementById('th-off-val').textContent=this.value+' °C'" class="w-full accent-white" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-gray-400">GPIO Chip</label>
+                <input id="th-chip" type="number" value="0" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs outline-none" />
+              </div>
+              <div>
+                <label class="text-gray-400">GPIO Pin</label>
+                <input id="th-pin" type="number" value="6" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="saveThermalSettings()" class="flex-1 py-2 rounded-xl bg-white text-black font-semibold text-xs hover:opacity-90">
+              <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Suhu
+            </button>
+            <button onclick="setManualGpio(1)" class="px-3 py-2 rounded-xl bg-emerald-600/80 hover:bg-emerald-600 text-xs font-medium">
+              Hidup (1)
+            </button>
+            <button onclick="setManualGpio(0)" class="px-3 py-2 rounded-xl bg-rose-600/80 hover:bg-rose-600 text-xs font-medium">
+              Mati (0)
+            </button>
+          </div>
+        </div>
+
+        <!-- Card: Cloudflare Tunnel -->
+        <div class="liquid-glass p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
+                <i class="fa-solid fa-cloud text-sky-300"></i>
+              </div>
+              <div>
+                <h2 class="text-sm font-semibold">Cloudflare Tunnel</h2>
+                <p class="text-xs text-gray-400" id="cf-version">Akses publik HTTPS tanpa port forwarding</p>
+              </div>
+            </div>
+            <span id="cf-status-badge" class="px-2.5 py-1 rounded-full text-xs bg-white/10 text-gray-300">Checking...</span>
+          </div>
+
+          <div class="space-y-2.5 text-xs">
+            <div>
+              <label class="text-gray-400">Domain Publik</label>
+              <input id="cf-domain" type="text" placeholder="panel.dalangstore.web.id" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs outline-none" />
+            </div>
+            <div>
+              <label class="text-gray-400">Tunnel Token (Cloudflare Zero Trust)</label>
+              <input id="cf-token" type="password" placeholder="eyJhIjoi..." class="w-full mt-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs outline-none" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="tunnelInstall()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-medium">
+              <i class="fa-solid fa-download mr-1"></i> Install
+            </button>
+            <button onclick="tunnelStart()" class="flex-1 py-2 rounded-xl bg-emerald-600/80 hover:bg-emerald-600 text-xs font-medium">
+              <i class="fa-solid fa-play mr-1"></i> Start / Restart
+            </button>
+            <button onclick="tunnelStop()" class="px-3 py-2 rounded-xl bg-rose-600/80 hover:bg-rose-600 text-xs font-medium">
+              <i class="fa-solid fa-stop mr-1"></i> Stop
+            </button>
+          </div>
+
+          <div id="cf-logs" class="p-3 rounded-xl bg-black/50 border border-white/10 console-box text-[11px] h-28 overflow-y-auto text-gray-300">Belum ada log tunnel.</div>
+        </div>
+      </div>
+
+      <!-- Card: Akun Admin -->
+      <div class="liquid-glass p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
+              <i class="fa-solid fa-user-shield text-white"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-semibold">Akun Admin</h2>
+              <p class="text-xs text-gray-400">Ubah username atau password login dashboard (default: admin / admin)</p>
+            </div>
+          </div>
+          <button onclick="handleLogout()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/40 text-rose-200 text-xs">
+            <i class="fa-solid fa-right-from-bracket mr-1"></i> Logout
+          </button>
+        </div>
+
+        <form onsubmit="changeAdminAccount(event)" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div>
+            <label class="text-gray-400">Password Saat Ini</label>
+            <input id="acc-cur-pass" type="password" required class="w-full mt-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 outline-none" />
+          </div>
+          <div>
+            <label class="text-gray-400">Username Baru (opsional)</label>
+            <input id="acc-new-user" type="text" placeholder="admin" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 outline-none" />
+          </div>
+          <div>
+            <label class="text-gray-400">Password Baru</label>
+            <input id="acc-new-pass" type="password" placeholder="Kosongkan jika tidak diubah" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 outline-none" />
+          </div>
+          <div class="md:col-span-3 flex items-center justify-between gap-2">
+            <span id="acc-msg" class="text-xs text-gray-300"></span>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-white text-black font-semibold text-xs hover:opacity-90">
+              <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Akun
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <!-- Editor Modal -->
+  <div id="editor-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-3">
+    <div class="liquid-glass w-full max-w-4xl p-4 flex flex-col max-h-[90vh]">
+      <div class="flex justify-between items-center mb-2">
+        <span class="font-mono text-xs text-gray-300" id="editor-filename"></span>
+        <div class="flex gap-2">
+          <button onclick="saveEditorFile()" class="px-3 py-1.5 rounded-xl bg-white text-black text-xs font-semibold"><i class="fa-solid fa-floppy-disk mr-1"></i>Simpan</button>
+          <button onclick="closeEditor()" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+      <textarea id="editor-textarea" class="w-full flex-1 min-h-[360px] p-3 rounded-xl bg-black/70 border border-white/15 font-mono text-xs text-gray-100 outline-none"></textarea>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Liquid Glass Dock -->
+  <nav id="mobile-dock" class="md:hidden fixed bottom-3 left-3 right-3 liquid-glass px-2 py-2 flex justify-around items-center z-40">
+    <button onclick="showTab('dashboard')" data-tab="dashboard" class="nav-btn active px-3 py-2 rounded-2xl text-xs"><i class="fa-solid fa-chart-line"></i></button>
+    <button onclick="showTab('projects')" data-tab="projects" class="nav-btn px-3 py-2 rounded-2xl text-xs"><i class="fa-solid fa-cubes"></i></button>
+    <button onclick="showTab('console')" data-tab="console" class="nav-btn px-3 py-2 rounded-2xl text-xs"><i class="fa-solid fa-terminal"></i></button>
+    <button onclick="showTab('files')" data-tab="files" class="nav-btn px-3 py-2 rounded-2xl text-xs"><i class="fa-solid fa-folder-open"></i></button>
+    <button onclick="showTab('settings')" data-tab="settings" class="nav-btn px-3 py-2 rounded-2xl text-xs"><i class="fa-solid fa-gear"></i></button>
+  </nav>
+
+  <script>
+    let currentTab = 'dashboard';
+    let projects = [];
+    let currentPath = '';
+    let editingPath = '';
+    let eventSource = null;
+    let thermalAutoMode = true;
+    let statsTimer = null;
+
+    function showLoginScreen() {
+      window.location.href = '/login.html';
+    }
+
+    function showAppShell() {
+      loadStats();
+      if (!statsTimer) statsTimer = setInterval(loadStats, 4000);
+    }
+
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/auth/status');
+        const data = await res.json();
+        if (data.authenticated) showAppShell();
+        else showLoginScreen();
+      } catch {
+        showLoginScreen();
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('login-error');
+      errBox.classList.add('hidden');
+      const username = document.getElementById('login-user').value.trim();
+      const password = document.getElementById('login-pass').value;
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        document.getElementById('login-pass').value = '';
+        showAppShell();
+      } else {
+        errBox.textContent = data.error || 'Login gagal';
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    async function handleLogout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      showLoginScreen();
+    }
+
+    async function changeAdminAccount(e) {
+      e.preventDefault();
+      const msg = document.getElementById('acc-msg');
+      const currentPassword = document.getElementById('acc-cur-pass').value;
+      const newUsername = document.getElementById('acc-new-user').value.trim();
+      const newPassword = document.getElementById('acc-new-pass').value;
+      const res = await fetch('/api/auth/change', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword, newUsername, newPassword })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        msg.textContent = data.message;
+        msg.className = 'text-xs text-emerald-300';
+        document.getElementById('acc-cur-pass').value = '';
+        document.getElementById('acc-new-pass').value = '';
+      } else {
+        msg.textContent = data.error || 'Gagal menyimpan';
+        msg.className = 'text-xs text-rose-300';
+      }
+    }
+
+    function showTab(tab) {
+      currentTab = tab;
+      ['dashboard', 'projects', 'console', 'files', 'settings'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      if (tab === 'projects' || tab === 'console') loadProjects();
+      if (tab === 'files') loadFiles(currentPath);
+      if (tab === 'settings') {
+        loadThermal();
+        loadTunnelStatus();
+      }
+    }
+
+    function fmtUptime(sec) {
+      const d = Math.floor(sec / 86400);
+      const h = Math.floor((sec % 86400) / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      return `${d}h ${h}j ${m}m`;
+    }
+
+    function runtimeIcon(rt) {
+      if (rt === 'nodejs') return '<i class="fa-brands fa-node-js lang-node"></i>';
+      if (rt === 'python') return '<i class="fa-brands fa-python lang-python"></i>';
+      if (rt === 'php') return '<i class="fa-brands fa-php lang-php"></i>';
+      if (rt === 'html') return '<i class="fa-brands fa-html5 lang-html"></i>';
+      return '<i class="fa-solid fa-terminal lang-custom"></i>';
+    }
+
+    async function apiFetch(url, options) {
+      const res = await fetch(url, options);
+      if (res.status === 401) {
+        showLoginScreen();
+        throw new Error('Unauthorized');
+      }
+      return res;
+    }
+
+    async function loadStats() {
+      try {
+        const res = await apiFetch('/api/stats');
+        const s = await res.json();
+        document.getElementById('header-sub').textContent = s.os;
+        document.getElementById('stat-ram').textContent = s.ram.percent + '%';
+        document.getElementById('stat-ram-sub').textContent = `${s.ram.usedMB} / ${s.ram.totalMB} MB`;
+        document.getElementById('stat-temp').textContent = s.temp + (s.temp !== 'N/A' ? ' °C' : '');
+        document.getElementById('stat-gpio').textContent = 'LED GPIO: ' + (s.gpioState ? 'HIDUP (1)' : 'MATI (0)');
+        document.getElementById('stat-disk').textContent = s.disk.percent;
+        document.getElementById('stat-disk-sub').textContent = `${s.disk.used} / ${s.disk.total}`;
+        document.getElementById('stat-ip').textContent = s.localIp;
+        document.getElementById('stat-uptime').textContent = 'Up: ' + fmtUptime(s.uptime);
+        document.getElementById('rt-node').textContent = s.runtimes.node;
+        document.getElementById('rt-python').textContent = s.runtimes.python;
+        document.getElementById('rt-php').textContent = s.runtimes.php;
+        if (currentTab === 'settings') {
+          document.getElementById('th-current-temp').textContent = s.temp + (s.temp !== 'N/A' ? ' °C' : '');
+          updateThermalBadge(s.gpioState);
+        }
+      } catch {}
+    }
+
+    function updateThermalBadge(state) {
+      const chip = document.getElementById('th-chip').value || 0;
+      const pin = document.getElementById('th-pin').value || 6;
+      const badge = document.getElementById('th-badge');
+      badge.textContent = state ? 'HIDUP (1)' : 'MATI (0)';
+      badge.className = 'px-2.5 py-1 rounded-full text-xs ' + (state ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-gray-300');
+      document.getElementById('th-cmd-preview').textContent = `gpioset ${chip} ${pin}=${state ? 1 : 0}`;
+    }
+
+    async function loadThermal() {
+      try {
+        const res = await apiFetch('/api/thermal');
+        const t = await res.json();
+        thermalAutoMode = Boolean(t.autoMode);
+        document.getElementById('th-on-slider').value = t.onTemp;
+        document.getElementById('th-on-val').textContent = t.onTemp + ' °C';
+        document.getElementById('th-off-slider').value = t.offTemp;
+        document.getElementById('th-off-val').textContent = t.offTemp + ' °C';
+        document.getElementById('th-chip').value = t.chip;
+        document.getElementById('th-pin').value = t.pin;
+        document.getElementById('th-current-temp').textContent = (t.currentTemp ?? '-') + ' °C';
+        document.getElementById('th-mode-label').textContent = thermalAutoMode ? 'Aktif' : 'Manual';
+        document.getElementById('th-auto-btn').textContent = thermalAutoMode ? 'ON' : 'OFF';
+        updateThermalBadge(t.gpioState);
+      } catch {}
+    }
+
+    async function toggleThermalAuto() {
+      thermalAutoMode = !thermalAutoMode;
+      await apiFetch('/api/thermal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ autoMode: thermalAutoMode })
+      });
+      loadThermal();
+    }
+
+    async function saveThermalSettings() {
+      const onTemp = Number(document.getElementById('th-on-slider').value);
+      const offTemp = Number(document.getElementById('th-off-slider').value);
+      const chip = Number(document.getElementById('th-chip').value);
+      const pin = Number(document.getElementById('th-pin').value);
+      await apiFetch('/api/thermal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ onTemp, offTemp, chip, pin })
+      });
+      loadThermal();
+    }
+
+    async function setManualGpio(val) {
+      thermalAutoMode = false;
+      await apiFetch('/api/thermal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ autoMode: false, manualState: val })
+      });
+      loadThermal();
+    }
+
+    async function loadTunnelStatus() {
+      try {
+        const res = await apiFetch('/api/tunnel/status');
+        const st = await res.json();
+        const badge = document.getElementById('cf-status-badge');
+        if (!st.installed) {
+          badge.textContent = 'Belum Terinstal';
+          badge.className = 'px-2.5 py-1 rounded-full text-xs bg-amber-500/20 text-amber-300';
+        } else if (st.active) {
+          badge.textContent = 'Connected';
+          badge.className = 'px-2.5 py-1 rounded-full text-xs bg-emerald-500/20 text-emerald-300';
+        } else {
+          badge.textContent = 'Disconnected';
+          badge.className = 'px-2.5 py-1 rounded-full text-xs bg-rose-500/20 text-rose-300';
+        }
+        if (st.version) document.getElementById('cf-version').textContent = st.version;
+        if (st.domain) document.getElementById('cf-domain').value = st.domain;
+        document.getElementById('cf-logs').textContent = st.logs || 'Belum ada log tunnel.';
+      } catch {}
+    }
+
+    async function tunnelInstall() {
+      document.getElementById('cf-logs').textContent = 'Menginstal cloudflared...';
+      const res = await apiFetch('/api/tunnel/install', { method: 'POST' });
+      const data = await res.json();
+      document.getElementById('cf-logs').textContent = data.ok ? data.message : ('Error: ' + data.error);
+      loadTunnelStatus();
+    }
+
+    async function tunnelStart() {
+      const domain = document.getElementById('cf-domain').value.trim();
+      const token = document.getElementById('cf-token').value.trim();
+      document.getElementById('cf-logs').textContent = 'Menyalakan tunnel...';
+      const res = await apiFetch('/api/tunnel/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domain, token })
+      });
+      const data = await res.json();
+      document.getElementById('cf-logs').textContent = data.ok ? data.message : ('Error: ' + data.error);
+      setTimeout(loadTunnelStatus, 2000);
+    }
+
+    async function tunnelStop() {
+      await apiFetch('/api/tunnel/stop', { method: 'POST' });
+      setTimeout(loadTunnelStatus, 1000);
+    }
+
+    async function clearCache() {
+      await apiFetch('/api/system/clear-cache', { method: 'POST' });
+      loadStats();
+    }
+
+    async function loadProjects() {
+      const res = await apiFetch('/api/projects');
+      projects = await res.json();
+      const grid = document.getElementById('projects-grid');
+      grid.innerHTML = projects.map(p => `
+        <div class="liquid-glass p-4 space-y-3">
+          <div class="flex justify-between items-start">
+            <div class="flex items-center gap-2.5">
+              <div class="text-xl">${runtimeIcon(p.runtime)}</div>
+              <div>
+                <div class="font-semibold text-sm">${p.name}</div>
+                <div class="text-xs text-gray-400 font-mono">/home/server/${p.folder}</div>
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[11px] ${p.status === 'online' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-gray-400'}">${p.status}</span>
+          </div>
+          <div class="text-xs text-gray-400 font-mono truncate">${p.cmd}</div>
+          <div class="flex gap-1.5">
+            <button onclick="openConsoleFor('${p.id}')" class="flex-1 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs"><i class="fa-solid fa-terminal mr-1"></i>Console</button>
+            <button onclick="openFilesFor('${p.folder}')" class="flex-1 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs"><i class="fa-solid fa-folder mr-1"></i>Files</button>
+            <button onclick="deleteProject('${p.id}')" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 text-xs"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>
+      `).join('');
+
+      const sel = document.getElementById('console-proj-select');
+      const prev = sel.value;
+      sel.innerHTML = projects.map(p => `<option value="${p.id}">${p.name} (${p.status})</option>`).join('');
+      if (prev && projects.some(p => p.id === prev)) sel.value = prev;
+      else if (projects.length && currentTab === 'console') connectConsoleStream(projects[0].id);
+    }
+
+    async function createProject() {
+      const name = document.getElementById('new-proj-name').value.trim();
+      const folder = document.getElementById('new-proj-folder').value.trim();
+      const runtime = document.getElementById('new-proj-runtime').value;
+      const cmd = document.getElementById('new-proj-cmd').value.trim();
+      if (!name) return;
+      await apiFetch('/api/projects', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, folder, runtime, cmd })
+      });
+      document.getElementById('new-proj-name').value = '';
+      document.getElementById('new-proj-folder').value = '';
+      document.getElementById('new-proj-cmd').value = '';
+      loadProjects();
+    }
+
+    async function deleteProject(id) {
+      if (!confirm('Hapus project dari dashboard?')) return;
+      await apiFetch(`/api/projects/${id}`, { method: 'DELETE' });
+      loadProjects();
+    }
+
+    function openConsoleFor(id) {
+      showTab('console');
+      setTimeout(() => {
+        document.getElementById('console-proj-select').value = id;
+        connectConsoleStream(id);
+      }, 100);
+    }
+
+    function openFilesFor(folder) {
+      currentPath = folder;
+      showTab('files');
+    }
+
+    function connectConsoleStream(id) {
+      if (eventSource) eventSource.close();
+      const out = document.getElementById('console-output');
+      out.textContent = '';
+      if (!id) return;
+      eventSource = new EventSource(`/api/projects/${id}/stream`);
+      eventSource.onmessage = e => {
+        const data = JSON.parse(e.data);
+        if (data.init !== undefined) out.textContent = data.init;
+        if (data.line !== undefined) out.textContent += data.line;
+        out.scrollTop = out.scrollHeight;
+      };
+    }
+
+    async function projAction(action) {
+      const id = document.getElementById('console-proj-select').value;
+      if (!id) return;
+      await apiFetch(`/api/projects/${id}/${action}`, { method: 'POST' });
+      loadProjects();
+    }
+
+    async function sendConsoleInput(e) {
+      e.preventDefault();
+      const id = document.getElementById('console-proj-select').value;
+      const inp = document.getElementById('console-input');
+      if (!id || !inp.value.trim()) return;
+      await apiFetch(`/api/projects/${id}/input`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command: inp.value })
+      });
+      inp.value = '';
+    }
+
+    async function loadFiles(rel = '') {
+      currentPath = rel;
+      document.getElementById('fm-path').textContent = '/' + rel;
+      const res = await apiFetch('/api/files/list?path=' + encodeURIComponent(rel));
+      const items = await res.json();
+      items.sort((a, b) => (b.isDir - a.isDir) || a.name.localeCompare(b.name));
+      document.getElementById('fm-tbody').innerHTML = items.map(it => {
+        const fp = rel ? `${rel}/${it.name}` : it.name;
+        const isZip = !it.isDir && it.name.toLowerCase().endsWith('.zip');
+        return `
+          <tr class="hover:bg-white/5">
+            <td class="p-3">
+              ${it.isDir
+                ? `<button onclick="loadFiles('${fp}')" class="flex items-center gap-2 hover:underline"><i class="fa-solid fa-folder text-amber-300"></i>${it.name}</button>`
+                : `<span class="flex items-center gap-2"><i class="fa-solid fa-file text-gray-400"></i>${it.name}</span>`}
+            </td>
+            <td class="p-3 text-right text-xs text-gray-400">${it.isDir ? '-' : (it.size / 1024).toFixed(1) + ' KB'}</td>
+            <td class="p-3 text-right space-x-1 whitespace-nowrap">
+              ${!it.isDir ? `<button title="Edit" onclick="openEditor('${fp}')" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs"><i class="fa-solid fa-pen-to-square"></i></button>` : ''}
+              ${isZip ? `<button title="Unzip" onclick="unzipItem('${fp}')" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs"><i class="fa-solid fa-file-zipper"></i></button>` : ''}
+              <button title="Rename" onclick="renameItem('${fp}','${it.name}')" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs"><i class="fa-solid fa-i-cursor"></i></button>
+              ${!it.isDir ? `<a title="Download" href="/api/files/download?path=${encodeURIComponent(fp)}" class="inline-block p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs"><i class="fa-solid fa-download"></i></a>` : ''}
+              <button title="Hapus" onclick="deleteItem('${fp}')" class="p-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 text-xs"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function goParentDir() {
+      if (!currentPath) return;
+      const parts = currentPath.split('/').filter(Boolean);
+      parts.pop();
+      loadFiles(parts.join('/'));
+    }
+
+    async function createNewFile() {
+      const name = prompt('Nama file baru:');
+      if (!name) return;
+      const fp = currentPath ? `${currentPath}/${name}` : name;
+      await apiFetch('/api/files/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: fp, content: '' })
+      });
+      loadFiles(currentPath);
+    }
+
+    async function createNewFolder() {
+      const name = prompt('Nama folder baru:');
+      if (!name) return;
+      const fp = currentPath ? `${currentPath}/${name}` : name;
+      await apiFetch('/api/files/mkdir', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: fp })
+      });
+      loadFiles(currentPath);
+    }
+
+    async function openEditor(fp) {
+      editingPath = fp;
+      const res = await apiFetch('/api/files/read?path=' + encodeURIComponent(fp));
+      const data = await res.json();
+      document.getElementById('editor-filename').textContent = fp;
+      document.getElementById('editor-textarea').value = data.content || '';
+      document.getElementById('editor-modal').classList.remove('hidden');
+    }
+
+    async function saveEditorFile() {
+      const content = document.getElementById('editor-textarea').value;
+      await apiFetch('/api/files/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: editingPath, content })
+      });
+      closeEditor();
+      loadFiles(currentPath);
+    }
+
+    function closeEditor() {
+      document.getElementById('editor-modal').classList.add('hidden');
+    }
+
+    async function renameItem(fp, oldName) {
+      const newName = prompt('Nama baru:', oldName);
+      if (!newName || newName === oldName) return;
+      const dir = fp.includes('/') ? fp.slice(0, fp.lastIndexOf('/')) : '';
+      const newPath = dir ? `${dir}/${newName}` : newName;
+      await apiFetch('/api/files/rename', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ oldPath: fp, newPath })
+      });
+      loadFiles(currentPath);
+    }
+
+    async function unzipItem(fp) {
+      await apiFetch('/api/files/unzip', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: fp })
+      });
+      loadFiles(currentPath);
+    }
+
+    async function deleteItem(fp) {
+      if (!confirm('Hapus ' + fp + '?')) return;
+      await apiFetch('/api/files/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: fp })
+      });
+      loadFiles(currentPath);
+    }
+
+    checkAuth();
+  </script>
+</body>
+</html>
